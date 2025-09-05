@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>التحقق من الهوية</title>
+  <style>
+    :root {
+      --bg: #0f172a; /* slate-900 */
+      --card: #111827; /* gray-900 */
+      --txt: #e5e7eb;  /* gray-200 */
+      --muted: #9ca3af;/* gray-400 */
+      --brand: #22c55e;/* green-500 */
+      --brand-2: #10b981;/* green-400 */
+      --danger: #ef4444;/* red-500 */
+      --border: #1f2937;/* gray-800 */
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background: radial-gradient(1200px 800px at 80% -20%, #17255433, transparent),
+                              radial-gradient(1000px 700px at -10% 120%, #064e3b33, transparent),
+                              var(--bg);
+      color:var(--txt); font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
+      min-height:100dvh; display:grid; place-items:center; padding:24px;
+    }
+    .wrap{ width: min(720px, 100%); }
+    .card{
+      background: linear-gradient(180deg, #0b1225, #0a0f1c);
+      border:1px solid var(--border); border-radius:18px; padding:22px; box-shadow: 0 10px 40px #0006;
+    }
+    h1{ font-size: clamp(22px, 4vw, 30px); margin: 0 0 6px; letter-spacing: .3px; }
+    p.lead{ margin:0 0 16px; color:var(--muted) }
+    .steps{ display:flex; gap:10px; margin: 14px 0 18px; }
+    .step{ flex:1; height:6px; background:#1f2937; border-radius:999px; position:relative; overflow:hidden }
+    .step>span{ position:absolute; inset:0; background: linear-gradient(90deg, var(--brand), var(--brand-2)); transform:scaleX(0); transform-origin:right; transition: .35s; }
+    .step.active>span{ transform: scaleX(1); transform-origin:left; }
+
+    .panel{ display:none; animation: fade .25s ease }
+    .panel.active{ display:block }
+    @keyframes fade{from{opacity:0; transform: translateY(6px)} to{opacity:1; transform:none}}
+
+    label{ display:block; font-weight:600; margin:10px 0 6px; }
+    input[type="text"], input[type="file"]{ width:100%; padding:12px 14px; border:1px dashed #334155; border-radius:12px; background:#0b1225; color:var(--txt); }
+    input[type="text"]::placeholder{ color:#6b7280 }
+    .hint{ font-size:12px; color:#94a3b8; margin-top:6px }
+    .preview{ margin-top:12px; display:flex; gap:10px; align-items:center }
+    .preview img{ width:100px; height:100px; object-fit:cover; border-radius:12px; border:1px solid #1f2937 }
+
+    .row{ display:flex; gap:12px; flex-wrap:wrap }
+    .row>*{ flex:1 1 260px }
+
+    .actions{ display:flex; justify-content:space-between; gap:10px; margin-top:18px }
+    button{
+      cursor:pointer; border:1px solid #1f2937; background:#0b1225; color:var(--txt);
+      padding:12px 16px; border-radius:12px; font-weight:700; letter-spacing:.2px
+    }
+    button.primary{ background: linear-gradient(90deg, var(--brand), var(--brand-2)); border:none; color:#052e1a }
+    button:disabled{ opacity:.5; cursor:not-allowed }
+    .error{ color:var(--danger); font-size:13px; margin-top:6px; display:none }
+    .error.show{ display:block }
+
+    .success{
+      text-align:center; padding:28px 10px
+    }
+    .check{
+      width:84px; height:84px; margin:0 auto 14px; border-radius:999px; display:grid; place-items:center;
+      background: radial-gradient(60px 60px at 30% 30%, #34d39955, transparent), #052e1a;
+      border:1px solid #065f46;
+    }
+    .check svg{ width:42px; height:42px; }
+    .muted{ color:var(--muted) }
+    .footer{ text-align:center; color:#6b7280; font-size:12px; margin-top:14px }
+    .logo{ display:flex; align-items:center; gap:8px; font-weight:800; background:linear-gradient(90deg,#93c5fd,#34d399); -webkit-background-clip:text; background-clip:text; color:transparent }
+    .small{ font-size:12px }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row" style="align-items:center; justify-content:space-between; margin-bottom:8px">
+        <div class="logo">التحقق الآمن</div>
+        <div class="small muted" id="sessionTag"></div>
+      </div>
+
+      <h1>إتمام التحقق</h1>
+      <p class="lead">أدخل رقم ملفك وارفع صورة وجهك وهويتك لإكمال التحقق. يتم الحفظ محليًا فقط كمثال تجريبي.</p>
+
+      <div class="steps" aria-hidden="true">
+        <div class="step" id="s1"><span></span></div>
+        <div class="step" id="s2"><span></span></div>
+        <div class="step" id="s3"><span></span></div>
+        <div class="step" id="s4"><span></span></div>
+      </div>
+
+      <!-- Step 1: File number -->
+      <section class="panel active" id="step-1">
+        <label for="fileNumber">رقم الملف</label>
+        <input id="fileNumber" type="text" inputmode="latin" placeholder="مثال: AH45219" autocomplete="off"
+               pattern="[A-Za-z0-9\-]{4,32}" required />
+        <div class="hint">مسموح أحرف وأرقام وشرطة، من 4 إلى 32 محرفًا.</div>
+        <div class="error" id="err1">رجاءً أدخل رقم ملف صالحًا.</div>
+        <div class="actions">
+          <span></span>
+          <button class="primary" id="next1">التالي</button>
+        </div>
+      </section>
+
+      <!-- Step 2: Selfie -->
+      <section class="panel" id="step-2">
+        <label for="selfie">صورة الوجه (سيلفي)</label>
+        <input id="selfie" type="file" accept="image/*" capture="user" />
+        <div class="hint">افتح الكاميرا من هاتفك أو ارفع صورة واضحة بإنارة جيدة والخلفية بسيطة.</div>
+        <div class="preview" id="prevSelfie" hidden>
+          <img id="imgSelfie" alt="معاينة السيلفي" />
+        </div>
+        <div class="error" id="err2">رجاءً ارفع صورة وجه واضحة (JPEG/PNG) بحجم أقل من 10MB.</div>
+        <div class="actions">
+          <button id="back2">رجوع</button>
+          <button class="primary" id="next2">التالي</button>
+        </div>
+      </section>
+
+      <!-- Step 3: ID -->
+      <section class="panel" id="step-3">
+        <label for="idImage">صورة الهوية</label>
+        <input id="idImage" type="file" accept="image/*" />
+        <div class="hint">التقط الوجه الأمامي الواضح للهوية (بدون انعكاسات أو قص).</div>
+        <div class="preview" id="prevID" hidden>
+          <img id="imgID" alt="معاينة الهوية" />
+        </div>
+        <div class="error" id="err3">رجاءً ارفع صورة هوية واضحة (JPEG/PNG) بحجم أقل من 10MB.</div>
+        <div class="actions">
+          <button id="back3">رجوع</button>
+          <button class="primary" id="submitBtn">إرسال والتحقق</button>
+        </div>
+      </section>
+
+      <!-- Step 4: Success -->
+      <section class="panel" id="step-4">
+        <div class="success">
+          <div class="check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6L9 17l-5-5"/>
+            </svg>
+          </div>
+          <h2 style="margin:8px 0 6px">تم التحقق بنجاح ✅</h2>
+          <p class="muted">سيتم إعادتك إلى الصفحة الرئيسية خلال ثوانٍ…</p>
+          <div class="footer" id="redirectInfo"></div>
+        </div>
+      </section>
+
+      <div class="footer">هذا نموذج واجهة أمامية فقط – لتفعيل الحفظ الحقيقي ستحتاج لواجهة خلفية (Backend).</div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const $ = (sel) => document.querySelector(sel);
+  const steps = [$('#s1'),$('#s2'),$('#s3'),$('#s4')];
+  const panels = [$('#step-1'),$('#step-2'),$('#step-3'),$('#step-4')];
+  let current = 0;
+
+  const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+  const HOMEPAGE_FALLBACK = '/';
+
+  // Allow ?redirect=<URL> to override homepage
+  const params = new URLSearchParams(location.search);
+  const redirectTarget = params.get('redirect') || HOMEPAGE_FALLBACK;
+  $('#redirectInfo').textContent = 'التحويل إلى: ' + redirectTarget;
+  $('#sessionTag').textContent = 'جلسة: ' + Math.random().toString(36).slice(2,8).toUpperCase();
+
+  const fileNumber = $('#fileNumber');
+  const selfie = $('#selfie');
+  const idImage = $('#idImage');
+
+  function go(i){
+    current = i;
+    panels.forEach((p,idx)=> p.classList.toggle('active', idx===i));
+    steps.forEach((s,idx)=> s.classList.toggle('active', idx<=i));
+  }
+
+  function validateFileNumber(){
+    const ok = fileNumber.value && new RegExp(fileNumber.pattern).test(fileNumber.value.trim());
+    $('#err1').classList.toggle('show', !ok);
+    return ok;
+  }
+
+  function validateImage(input, errSel, previewImgSel, previewBoxSel){
+    const f = input.files && input.files[0];
+    if(!f){
+      $(errSel).textContent = 'الرجاء اختيار صورة.';
+      $(errSel).classList.add('show');
+      return false;
+    }
+    if(!/^image\/(jpeg|png|jpg|webp)$/i.test(f.type)){
+      $(errSel).textContent = 'الملف ليس صورة مدعومة (JPEG/PNG/WebP).';
+      $(errSel).classList.add('show');
+      return false;
+    }
+    if(f.size > MAX_SIZE){
+      $(errSel).textContent = 'حجم الصورة يتجاوز 10MB.';
+      $(errSel).classList.add('show');
+      return false;
+    }
+    // Preview
+    const reader = new FileReader();
+    reader.onload = e => { $(previewImgSel).src = e.target.result; $(previewBoxSel).hidden = false; };
+    reader.readAsDataURL(f);
+    $(errSel).classList.remove('show');
+    return true;
+  }
+
+  $('#next1').addEventListener('click', ()=>{ if(validateFileNumber()) go(1); });
+  $('#back2').addEventListener('click', ()=> go(0));
+  $('#next2').addEventListener('click', ()=>{
+    if(validateImage(selfie, '#err2', '#imgSelfie', '#prevSelfie')) go(2);
+  });
+  $('#back3').addEventListener('click', ()=> go(1));
+  $('#submitBtn').addEventListener('click', async ()=>{
+    const ok = validateImage(idImage, '#err3', '#imgID', '#prevID');
+    if(!ok) return;
+
+    // Demo: simulate sending data. In production, POST to your backend.
+    try{
+      // Example payload preparation
+      const form = new FormData();
+      form.append('fileNumber', fileNumber.value.trim());
+      form.append('selfie', selfie.files[0]);
+      form.append('idImage', idImage.files[0]);
+
+      // Uncomment and set your API endpoint to actually upload:
+      // const res = await fetch('/api/verify', { method:'POST', body: form });
+      // if(!res.ok) throw new Error('فشل الرفع');
+
+      go(3);
+      setTimeout(()=>{ location.href = redirectTarget; }, 2500);
+    }catch(e){
+      alert('حدث خطأ أثناء المعالجة: ' + e.message);
+    }
+  });
+})();
+</script>
+</body>
+</html>
